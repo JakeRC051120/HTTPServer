@@ -22,10 +22,10 @@ public class SimpleHTTPServer {
         while (true) {
             try (Socket socket = server.accept()) {
                 RequestHandler requestHandler = new RequestHandler(socket);
-                ResponseHandler responseHandler = new ResponseHandler(socket);
                 String responseRoute = requestHandler.getRoute();
+                ResponseHandler responseHandler = new ResponseHandler(socket, responseRoute);
                 System.out.println(responseRoute);
-                responseHandler.getResponse(responseRoute);
+                responseHandler.getResponse();
             } catch (Exception e) {
                 System.out.println("Request Failed: " + e);
             }

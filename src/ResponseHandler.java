@@ -13,21 +13,17 @@ public class ResponseHandler {
 
     private final Response response = new Response();
 
-    public ResponseHandler(Socket socket) {
-        this.socket = socket;
-    }
+    private static String[] arguments;
 
-    private record Resource(String file, String contentType) { }
+    private String page;
 
-    private static final Map<String, Resource> ROUTES = Map.of(
-        "/task",   new Resource("task",           "application/json"),
-        "/list",    new Resource("list",            "application/json"),
-        "/favicon.ico", new Resource("favicon.ico", "image/x-icon")
+    private static final Map<String, String> TYPE = Map.of(
+        "/task/",   "application/json",
+        "/list/",    "application/json",
+        "/favicon.ico/", "image/x-icon"
     );
 
-    public void getResponse(String route) throws IOException {
-        String page = "";
-        String[] arguments = new String[] {};
+    public ResponseHandler(Socket socket, String route) {
         if (route.contains("?")) {
             arguments = route.split("[?]|&");
             page = arguments[0];
@@ -36,26 +32,22 @@ public class ResponseHandler {
         else {
             page = route;
         }
-        System.out.println(Arrays.toString(arguments));
-        Resource resource = ROUTES.get(page);
-        if (resource == null) {
+        if (!page.endsWith("/")) {
+            page += "/";
+        }
+        this.socket = socket;
+    }
+
+    public void getResponse() throws IOException {
+        //System.out.println(Arrays.toString(arguments));
+        byte[] body = getBody(page);
+        if (body.length == 0) {
             set404Response();
         }
-        else if (Objects.equals(resource.contentType, "application/json")) {
-            if (arguments.length == 0) {
-                set404Response();
-                page = "";
-            }
-            switch (page) {
-                case ("/task") -> setTaskJsonResponse(arguments);
-                //case ("/list") ->
-                default -> set404Response();
-            }
-        }
         else {
-            response.setBody(getBody(resource.file));
+            response.setBody(body);
             response.setCode("200 OK");
-            response.setContentType(resource.contentType);
+            response.setContentType(TYPE.get(page));
         }
         send(response);
     }
@@ -73,9 +65,26 @@ public class ResponseHandler {
     }
 
     private byte[] getBody(String path) throws IOException {
+        switch (path) {
+            case ("/task/") -> {
+                return getTaskJsonResponse(arguments).getBytes(StandardCharsets.UTF_8);
+            }
+            case ("/list/") -> {
+                return getListJSONResponse(arguments).getBytes(StandardCharsets.UTF_8);
+            }
+            case("/favicon.ico/") -> {
+                return resolveFile("favicon.ico");
+            }
+            default -> {
+                return Files.readAllBytes(Path.of("src/res/notfound.html"));
+            }
+        }
+    }
+
+    private byte[] resolveFile(String path) throws IOException {
         Path file = Path.of("src/res/", path);
         if (!Files.exists(file)) {
-            throw new IOException("File Not Found");
+            return new byte[] {};
         }
         return Files.readAllBytes(file);
     }
@@ -86,22 +95,19 @@ public class ResponseHandler {
         response.setContentType("text/html");
     }
 
-    private void setTaskJsonResponse(String[] arguments) throws IOException {
+    private String getTaskJsonResponse(String[] arguments) {
         if (arguments.length > 1) {
-            set404Response();
-            return;
+            return "";
         }
         String[] argument = arguments[0].split("=");
         if (!Objects.equals(argument[0], "id")) {
-            set404Response();
-            return;
+            return "";
         }
         int id;
         try {
             id = Integer.parseInt(argument[1]);
         } catch (NumberFormatException e) {
-            set404Response();
-            return;
+            return "";
         }
         Task task = null;
         for (Task t : SimpleHTTPServer.tasks) {
@@ -110,16 +116,26 @@ public class ResponseHandler {
             }
         }
         if (task == null) {
-            set404Response();
-            return;
+            return "";
         }
-        String JSON = "{\r\n" +
+        return "{\r\n" +
                 "\"id\": " + task.getId() + ",\r\n" +
                 "\"name\": \"" + task.getName() + "\",\r\n" +
                 "\"completed\": " + task.isComplete() + "\r\n" +
                 "}";
-        response.setBody(JSON.getBytes(StandardCharsets.UTF_8));
-        response.setCode("201 Created");
-        response.setContentType("application/json");
+    }
+
+    private String getListJSONResponse(String[] arguments) {
+        if (arguments != null) {
+            return "";
+        }
+        StringBuilder response = new StringBuilder();
+        response.append("{\r\n\"Tasks\": [\r\n");
+        for (Task t : SimpleHTTPServer.tasks) {
+            response.append(getTaskJsonResponse(new String[]{"id=" + t.getId()})).append(",\r\n");
+        }
+        response = response.delete(response.length() - 3 ,response.length() - 1);
+        response.append("]\r\n}");
+        return response.toString();
     }
 }
