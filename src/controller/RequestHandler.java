@@ -1,3 +1,5 @@
+package controller;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -25,7 +27,6 @@ public class RequestHandler {
             return "";
         }
         String[] requestLine = request.getFirst().split(" ");
-        String path = requestLine[1];
-        return path;
+        return requestLine[1];
     }
 }

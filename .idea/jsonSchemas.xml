@@ -17,6 +17,9 @@
                   <Item>
                     <option name="path" value="src/res/tasks.json" />
                   </Item>
+                  <Item>
+                    <option name="path" value="src/res/api/task.json" />
+                  </Item>
                 </list>
               </option>
             </SchemaInfo>
