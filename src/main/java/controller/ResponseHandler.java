@@ -49,20 +49,20 @@ public class ResponseHandler {
 
     private void getResponse(String path, String[] arguments) {
         switch (path) {
-            case ("/api/task/") -> {
-                if (validators.validate(arguments, "/api/task/")) {
+            case ("/webapp/api/task/") -> {
+                if (validators.validate(arguments, "/webapp/api/task/")) {
                     int id = Integer.parseInt(arguments[0].split("=")[1]);
-                    setResponse(getJSONResponse(Startup.tasks.get(id), "/api/task.json"), "200 Ok", "application/JSON");
+                    setResponse(getJSONResponse(Startup.tasks.get(id), "/webapp/api/task.json"), "200 Ok", "application/JSON");
                 }
                 else {
                     body = emptyBody;
                 }
             }
-            case ("/api/list/") -> {
-                setResponse(getJSONResponse(Startup.tasks, "/api/list.json"), "200 Ok", "application/JSON");
+            case ("/webapp/api/list/") -> {
+                setResponse(getJSONResponse(Startup.tasks, "/webapp/api/list.json"), "200 Ok", "application/JSON");
             }
             default -> {
-                if (path.endsWith("/favicon.ico/")) {
+                if (path.endsWith("/webapp/favicon.ico/")) {
                     try {
                         setResponse(resolveFile("resources/favicon.ico"), "200 Ok", "image/x-icon");
                     } catch (IOException e) {
@@ -100,7 +100,7 @@ public class ResponseHandler {
     }
 
     private String getTaskJsonResponse(String[] arguments) {
-        if (validators.validate(arguments, "/api/task/")) {
+        if (validators.validate(arguments, "/webapp/api/task/")) {
             return "";
         }
         int id = Integer.parseInt(arguments[0].split("=")[1]);
@@ -127,7 +127,7 @@ public class ResponseHandler {
     }
 
     private String getListJSONResponse(String[] arguments) {
-        if (validators.validate(arguments, "/api/list/")) {
+        if (validators.validate(arguments, "/webapp/api/list/")) {
             return "";
         }
         String file;
